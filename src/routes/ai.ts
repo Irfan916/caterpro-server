@@ -137,7 +137,14 @@ const geminiReply = async (
 ): Promise<string | null> => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
-  const model = cleanString(process.env.GEMINI_MODEL) || 'gemini-2.0-flash';
+  // Try the configured model first, then current stable models — older
+  // model names get retired for new API keys and return 404.
+  const models = [
+    cleanString(process.env.GEMINI_MODEL),
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-flash-latest',
+  ].filter((model, index, list) => model && list.indexOf(model) === index);
 
   const catalogueText = catalogue
     .map((pkg) => {
@@ -173,38 +180,45 @@ const geminiReply = async (
     { role: 'user', parts: [{ text: message }] },
   ];
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20000);
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 700 },
-        }),
-        signal: controller.signal,
+  for (const model of models) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: { temperature: 0.7, maxOutputTokens: 700 },
+          }),
+          signal: controller.signal,
+        }
+      );
+      if (!response.ok) {
+        console.error(
+          'Gemini API error:',
+          model,
+          response.status,
+          await response.text().catch(() => '')
+        );
+        continue;
       }
-    );
-    if (!response.ok) {
-      console.error('Gemini API error:', response.status, await response.text().catch(() => ''));
-      return null;
+      const data: any = await response.json();
+      const text = data?.candidates?.[0]?.content?.parts
+        ?.map((part: any) => part?.text || '')
+        .join('')
+        .trim();
+      if (text) return text;
+    } catch (error) {
+      console.error('Gemini request failed:', model, error);
+    } finally {
+      clearTimeout(timeout);
     }
-    const data: any = await response.json();
-    const text = data?.candidates?.[0]?.content?.parts
-      ?.map((part: any) => part?.text || '')
-      .join('')
-      .trim();
-    return text || null;
-  } catch (error) {
-    console.error('Gemini request failed:', error);
-    return null;
-  } finally {
-    clearTimeout(timeout);
   }
+  return null;
 };
 
 router.post('/ai/assistant', async (req: Request, res: Response) => {
