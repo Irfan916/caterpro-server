@@ -346,7 +346,7 @@ const PACKAGES: PackageSeed[] = [
     description:
       'An evening rooftop grill with premium kebabs, chaap and mocktails as the city lights come on.',
     category: 'Outdoor Catering',
-    image: img('1555939594-58d7cb561ad1'),
+    image: img('1544025162-d76694265947'),
     pricePerPerson: 1100,
     minGuests: 40,
     additionalInfo: 'Evening service from 6pm. Fairy-light and counter setup included.',
