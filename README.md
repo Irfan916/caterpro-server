@@ -7,8 +7,8 @@ gatherings), track the event through preparation to completion, and **pay
 only after the service is completed** via Stripe. An AI assistant (Google
 Gemini) recommends real packages from the database.
 
-- **Live API:** _placeholder — add the Render URL after deployment_
-  (e.g. `https://caterpro-server.onrender.com`)
+- **Live API:** https://caterpro-server-nzyx.onrender.com
+- **Live client:** https://caterpro-client-three.vercel.app
 - **Client:** Next.js app (separate `caterpro-client` repository) with
   BetterAuth. This server verifies the client's BetterAuth JWTs against its
   JWKS endpoint; the user's role and active state always come from MongoDB,
@@ -72,8 +72,8 @@ Copy `.env.example` to `.env` and fill in:
 | `JWKS_URL` | Client JWKS endpoint, `<client>/api/auth/jwks` |
 | `STRIPE_SECRET_KEY` | Stripe secret key (test mode `sk_test_...`); without it checkout returns 503 |
 | `GEMINI_API_KEY` | Google Gemini API key for the AI assistant (server-side only); without it the fallback recommender answers |
-| `GEMINI_MODEL` | Optional model override (default `gemini-2.0-flash`) |
-| `ADMIN_EMAIL` | Optional; email promoted to admin when seeding (default `admin@caterpro.demo`) |
+| `GEMINI_MODEL` | Optional model override (current stable flash models are tried automatically) |
+| `ADMIN_EMAIL` | Optional; email promoted to admin when seeding (the account promoted to admin when seeding) |
 
 ## Running locally
 
@@ -93,20 +93,16 @@ three businesses, bookings in every state (including a completed booking
 awaiting payment so the pay-after-completion flow can be tested instantly),
 payments spread over recent months, and 8 reviews.
 
-1. Register the demo accounts **on the client first** (registration always
-   creates a Customer):
-   - `admin@caterpro.demo`
-   - `manager@caterpro.demo` (Rahman Catering House)
-   - `spice@caterpro.demo` (Spice Route Events)
-   - `green@caterpro.demo` (Green Leaf Caterers)
-   - `customer@caterpro.demo`
+1. Register the accounts you want promoted **on the client first**
+   (registration always creates a Customer; set `ADMIN_EMAIL` to the
+   future admin's email).
 2. Call the one-time bootstrap endpoint once:
 
    ```bash
    curl -X POST https://<server>/api/seed/bootstrap
    ```
 
-   This seeds the catalogue and promotes the admin/manager demo accounts
+   This seeds the catalogue and promotes the admin/manager accounts
    (with business profiles) if they exist. Once any package or category
    exists, the endpoint refuses to run again (`409`).
 
