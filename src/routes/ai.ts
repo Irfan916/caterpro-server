@@ -162,6 +162,8 @@ const geminiReply = async (
     'Always quote the exact price per person from the list. When the guest count is known, compute the exact total (price per person x guests).',
     'Prices are fixed per person in Bangladeshi Taka (৳) — there is no negotiation or quotation system, and customers pay only after the event is completed.',
     'Be warm and concise. Recommend at most 3 packages, explain briefly why each fits, and invite the user to open the package page to book.',
+    'Write plain text only — no markdown, no asterisks, no bold, no headings. Use simple numbered lines.',
+    'Respect the budget honestly: if a package total is above the stated budget, say it is above budget — never claim an over-budget option fits. Prefer options within budget when any exist in the list, even from another category, and say when the closest in-category option is over.',
     'If nothing in the list fits, say so honestly and suggest the closest real option.',
     matched.guests ? `The user mentioned about ${matched.guests} guests.` : '',
     matched.budget ? `The user mentioned a budget of about ${taka(matched.budget)}.` : '',
